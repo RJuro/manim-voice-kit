@@ -1,6 +1,17 @@
-# Manim Explainer
+# Manim Voice Kit
 
-A pipeline for producing narrated animated explainer videos using [Manim Community](https://www.manim.community/) for animation and [Kokoro TTS](https://github.com/hexgrad/kokoro) for local text-to-speech.
+An agentic template for producing narrated animated videos. Clone it, describe your topic, and let your AI coding agent (Claude Code, Codex, etc.) handle the rest — from planning scenes to rendering the final cut.
+
+Everything runs locally: [Manim Community](https://www.manim.community/) for animation, [Kokoro TTS](https://github.com/hexgrad/kokoro) for text-to-speech. No cloud APIs, no keys, no subscriptions.
+
+## How It Works
+
+This isn't a library you import — it's a **workspace you clone and co-create in** with your AI coding agent. The repo includes structured templates, a bundled skill file, and a worked example so your agent knows exactly how to drive the process.
+
+```
+You describe a topic → Agent plans the video → Agent writes the code →
+You review screenshots → Agent fixes issues → Repeat until done
+```
 
 ## Example Output
 
@@ -12,24 +23,19 @@ https://github.com/user-attachments/assets/placeholder
 ## Prerequisites
 
 ```bash
-# System dependencies
 brew install cairo pkg-config ffmpeg
-
-# Python 3.12 (Kokoro requires <3.13)
-# uv will handle the virtual environment
+# Python 3.12 (Kokoro requires <3.13) — uv handles the venv
 ```
 
 ## Quick Start
 
 ```bash
 # Clone and install
-git clone <repo-url> && cd manim-explainer
+git clone <repo-url> && cd manim-voice-kit
 uv sync
 
-# Create a new project
+# Create a project and describe your topic
 mkdir -p projects/my_topic/input
-
-# Add your topic brief
 cat > projects/my_topic/input/brief.md << 'EOF'
 # My Topic — Brief
 ## What to explain
@@ -40,8 +46,9 @@ cat > projects/my_topic/input/brief.md << 'EOF'
 ~5 minutes
 EOF
 
-# Ask Claude Code to take it from here
-# (it reads input/, generates a plan, builds the video, and iterates with you)
+# Open in your agentic coding tool and ask it to make the video
+# Claude Code: it auto-loads the skill from .claude/skills/
+# Codex / others: point them at docs/WORKFLOW.md for the full process
 ```
 
 Or render the included example directly:
@@ -50,64 +57,52 @@ Or render the included example directly:
 ./scripts/render.sh projects/lda/lda_video.py LDAExplainer qm
 ```
 
-Output lands in `media/videos/`.
-
 ## Workflow
 
 1. **Describe your topic** — drop source materials into `projects/<name>/input/`
-2. **Plan the video** — generate a scene-by-scene plan in `PLAN.md`
-3. **Build** — write scene code following the audio-first pattern
+2. **Plan the video** — agent generates a scene-by-scene plan in `PLAN.md`
+3. **Build** — agent writes scene code following the audio-first pattern
 4. **Render & review** — render at 720p30, extract screenshots, spot issues
-5. **Iterate** — fix issues, re-render, update `REVIEW.md`, repeat
+5. **Iterate** — agent fixes issues, re-renders, you review again
 6. **Ship** — final render at 1080p60
 
 See [docs/WORKFLOW.md](docs/WORKFLOW.md) for the full step-by-step process.
 
+## Agent Integration
+
+**Claude Code** — the repo includes a bundled skill at `.claude/skills/` that auto-loads when you work in this directory. It teaches Claude the full 6-phase workflow: input analysis, planning, building, rendering, reviewing, and iterating. Just open the repo and start talking.
+
+**Other agents** (Codex, Cursor, Windsurf, etc.) — point them at [docs/WORKFLOW.md](docs/WORKFLOW.md) and the templates in `templates/`. The structured input/plan/review files give any agent enough context to drive the process.
+
 ## Voice Options
 
-Pass a voice name to `KokoroService`:
-
 ```python
-self.set_speech_service(KokoroService(voice="puck"))    # American male (default)
-self.set_speech_service(KokoroService(voice="heart"))   # American female
-self.set_speech_service(KokoroService(voice="george"))  # British male
-self.set_speech_service(KokoroService(voice="bella"))   # American female
+KokoroService(voice="puck")    # American male (default)
+KokoroService(voice="heart")   # American female
+KokoroService(voice="george")  # British male
+KokoroService(voice="bella")   # American female
 ```
 
-Full list in [`kokoro_service.py`](kokoro_service.py). Accepts short names (`"puck"`) or full IDs (`"am_puck"`).
-
-## Using with Claude Code
-
-If you use [Claude Code](https://claude.ai/claude-code), the repo includes a bundled skill at `.claude/skills/` that auto-loads when you work in this directory. It orchestrates the full workflow — from reading your input materials to planning scenes, generating code, reviewing screenshots, and iterating on feedback.
+Full list in [`kokoro_service.py`](kokoro_service.py).
 
 ## Project Structure
 
 ```
-├── README.md                     # This file
-├── pyproject.toml                # Python deps (uv sync)
-├── kokoro_service.py             # Multi-voice TTS service
 ├── projects/                     # Where all video work happens
 │   └── lda/                      # Complete worked example
-│       ├── input/
-│       │   └── brief.md          # Topic brief (what to explain)
+│       ├── input/brief.md        # Topic brief (what to explain)
 │       ├── PLAN.md               # Scene-by-scene video plan
 │       ├── REVIEW.md             # Feedback & iteration log
 │       ├── lda_video.py          # Video implementation
 │       ├── LDAExplainer.mp4      # Rendered video
 │       └── LDAExplainer.srt      # Subtitles
-├── templates/
+├── templates/                    # Starting points for new projects
 │   ├── starter_video.py          # Minimal 3-scene skeleton
 │   ├── PLAN_TEMPLATE.md          # Video plan template
 │   └── REVIEW_TEMPLATE.md        # Review & iteration template
-├── scripts/
-│   ├── render.sh                 # Render wrapper (ql/qm/qh)
-│   ├── extract_frames.sh         # Screenshot extraction
-│   └── visual_qa.py              # Frame-based clutter scoring
-├── lib/
-│   ├── video_engine.py           # JSON storyboard loader
-│   └── layout_guard.py           # Overlap/off-screen detection
-├── docs/
-│   └── WORKFLOW.md               # Full creation workflow
-└── .claude/
-    └── skills/                   # Claude Code skill (auto-loads)
+├── scripts/                      # Render, extract, QA
+├── lib/                          # Video engine & layout guard
+├── docs/WORKFLOW.md              # Full creation workflow
+├── kokoro_service.py             # Multi-voice local TTS
+└── .claude/skills/               # Claude Code skill (auto-loads)
 ```

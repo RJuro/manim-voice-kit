@@ -120,6 +120,7 @@ High quality — 1080p at 60fps:
 - **Font:** Use Arial (`FONT = "Arial"`) — clean kerning at all sizes with Pango
 - **Colors:** Assign a fixed color to each concept and never change it
 - **Greek letters:** Always use `MathTex(r"\alpha")`, never plain text "α"
-- **Voice:** Try different voices — `"puck"` (male), `"heart"` (female), `"george"` (British). See `kokoro_service.py`.
+- **Voices:** 50+ voices across 9 languages — English, Spanish, French, Hindi, Italian, Japanese, Portuguese, Mandarin. Language auto-detected from voice name. See `kokoro_service.py`.
+- **Multilingual:** Switch voices mid-video with `self.set_speech_service(KokoroService(voice="dora"))` for Spanish, `"nicola"` for Italian, etc. Japanese/Mandarin need `misaki[ja]`/`misaki[zh]`.
 - **Pronunciation:** Spell out acronyms for TTS ("L D A" not "LDA"), use phonetic hints ("Bird Topic" for BERTopic)
 - **Short chunks:** Max 2 sentences per `voiceover()` call — Kokoro speeds up with longer text

@@ -74,14 +74,32 @@ See [docs/WORKFLOW.md](docs/WORKFLOW.md) for the full step-by-step process.
 
 **Other agents** (Codex, Cursor, Windsurf, etc.) — point them at [docs/WORKFLOW.md](docs/WORKFLOW.md) and the templates in `templates/`. The structured input/plan/review files give any agent enough context to drive the process.
 
-## Voice Options
+## Voices & Languages
+
+50+ voices across 9 languages, all running locally via [Kokoro TTS](https://github.com/hexgrad/kokoro):
+
+| Language | Example voices | `lang_code` |
+|----------|---------------|-------------|
+| English (US) | `puck`, `heart`, `bella`, `nova` | `a` (auto) |
+| English (UK) | `george`, `alice`, `emma` | `b` (auto) |
+| Spanish | `dora`, `alex` | `e` (auto) |
+| French | `siwis` | `f` (auto) |
+| Hindi | `omega`, `hf_alpha` | `h` (auto) |
+| Italian | `nicola`, `sara` | `i` (auto) |
+| Japanese | `gongitsune`, `kumo` | `j` (auto) |
+| Portuguese (BR) | `pf_dora`, `pm_alex` | `p` (auto) |
+| Mandarin | `xiaobei`, `yunxi` | `z` (auto) |
+
+Language is auto-detected from the voice name — no need to set `lang_code` manually.
 
 ```python
-KokoroService(voice="puck")    # American male (default)
-KokoroService(voice="heart")   # American female
-KokoroService(voice="george")  # British male
-KokoroService(voice="bella")   # American female
+KokoroService(voice="puck")      # American English male (default)
+KokoroService(voice="dora")      # Spanish female
+KokoroService(voice="nicola")    # Italian male
+KokoroService(voice="xiaobei")   # Mandarin Chinese female
 ```
+
+Japanese and Mandarin require extra packages: `uv add "misaki[ja]" "misaki[zh]"`.
 
 Full list in [`kokoro_service.py`](kokoro_service.py).
 

@@ -29,26 +29,27 @@ _tracker.get_duration = _get_duration
 
 # ── Voice presets ────────────────────────────────────────────────
 # Short name → full Kokoro voice ID.
-# Prefix: af_ = American Female, am_ = American Male,
-#          bf_ = British Female, bm_ = British Male,
-#          zf_ = Mandarin Female, zm_ = Mandarin Male.
+# Prefix convention: {lang}{gender}_{name}
+#   lang: a=American, b=British, e=Spanish, f=French, h=Hindi,
+#         i=Italian, j=Japanese, p=Brazilian Portuguese, z=Mandarin
+#   gender: f=Female, m=Male
 # Full list: https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md
 VOICES: dict[str, str] = {
-    # American female (11 + 2 from v1.1-zh)
+    # ── American English female (11 + 2 from v1.1-zh) ──
     "heart":    "af_heart",
     "alloy":    "af_alloy",
     "aoede":    "af_aoede",
     "bella":    "af_bella",
     "jessica":  "af_jessica",
     "kore":     "af_kore",
-    "maple":    "af_maple",     # v1.1-zh — new English voice
+    "maple":    "af_maple",
     "nicole":   "af_nicole",
     "nova":     "af_nova",
     "river":    "af_river",
     "sarah":    "af_sarah",
     "sky":      "af_sky",
-    "sol":      "af_sol",       # v1.1-zh — new English voice
-    # American male (9 voices)
+    "sol":      "af_sol",
+    # ── American English male (9 voices) ──
     "adam":     "am_adam",
     "echo":    "am_echo",
     "eric":    "am_eric",
@@ -58,27 +59,69 @@ VOICES: dict[str, str] = {
     "onyx":    "am_onyx",
     "puck":    "am_puck",
     "santa":   "am_santa",
-    # British female (4 + 1 from v1.1-zh)
+    # ── British English female (5 voices) ──
     "alice":    "bf_alice",
     "emma":     "bf_emma",
     "isabella": "bf_isabella",
     "lily":     "bf_lily",
-    "vale":     "bf_vale",      # v1.1-zh — older British female
-    # British male (4 voices)
+    "vale":     "bf_vale",
+    # ── British English male (4 voices) ──
     "daniel":  "bm_daniel",
     "fable":   "bm_fable",
     "george":  "bm_george",
     "lewis":   "bm_lewis",
-    # Mandarin Chinese female (4 voices) — requires misaki[zh], lang_code="z"
+    # ── Spanish female (1 voice) ──
+    "dora":     "ef_dora",
+    # ── Spanish male (2 voices) ──
+    "alex":     "em_alex",
+    "em_santa": "em_santa",       # prefixed to avoid clash with am_santa
+    # ── French female (1 voice) ──
+    "siwis":    "ff_siwis",
+    # ── Hindi female (2 voices) ──
+    "hf_alpha": "hf_alpha",
+    "hf_beta":  "hf_beta",
+    # ── Hindi male (2 voices) ──
+    "omega":    "hm_omega",
+    "psi":      "hm_psi",
+    # ── Italian female (1 voice) ──
+    "sara":     "if_sara",
+    # ── Italian male (1 voice) ──
+    "nicola":   "im_nicola",
+    # ── Japanese female (4 voices) — requires misaki[ja] ──
+    "gongitsune": "jf_gongitsune",
+    "nezumi":     "jf_nezumi",
+    "tebukuro":   "jf_tebukuro",
+    "jf_alpha":   "jf_alpha",
+    # ── Japanese male (1 voice) — requires misaki[ja] ──
+    "kumo":     "jm_kumo",
+    # ── Brazilian Portuguese female (1 voice) ──
+    "pf_dora":  "pf_dora",       # prefixed to avoid clash with ef_dora
+    # ── Brazilian Portuguese male (2 voices) ──
+    "pm_alex":  "pm_alex",       # prefixed to avoid clash with em_alex
+    "pm_santa": "pm_santa",      # prefixed to avoid clash
+    # ── Mandarin Chinese female (4 voices) — requires misaki[zh] ──
     "xiaobei":  "zf_xiaobei",
     "xiaoni":   "zf_xiaoni",
     "xiaoxiao": "zf_xiaoxiao",
     "xiaoyi":   "zf_xiaoyi",
-    # Mandarin Chinese male (4 voices) — requires misaki[zh], lang_code="z"
+    # ── Mandarin Chinese male (4 voices) — requires misaki[zh] ──
     "yunjian":  "zm_yunjian",
     "yunxi":    "zm_yunxi",
     "yunxia":   "zm_yunxia",
     "yunyang":  "zm_yunyang",
+}
+
+# Voice prefix → KPipeline lang_code
+_PREFIX_TO_LANG: dict[str, str] = {
+    "a": "a",   # American English
+    "b": "b",   # British English
+    "e": "e",   # Spanish
+    "f": "f",   # French
+    "h": "h",   # Hindi
+    "i": "i",   # Italian
+    "j": "j",   # Japanese
+    "p": "p",   # Brazilian Portuguese
+    "z": "z",   # Mandarin Chinese
 }
 
 
@@ -90,6 +133,13 @@ def resolve_voice(voice: str) -> str:
     if any(voice == v for v in VOICES.values()):
         return voice
     return voice  # unknown — pass through and let Kokoro handle it
+
+
+def _lang_from_voice(voice_id: str) -> str:
+    """Infer KPipeline lang_code from a voice ID like 'am_puck' → 'a'."""
+    if len(voice_id) >= 2 and voice_id[0] in _PREFIX_TO_LANG:
+        return _PREFIX_TO_LANG[voice_id[0]]
+    return "a"  # default to American English
 
 
 def list_voices() -> dict[str, str]:
@@ -105,17 +155,21 @@ class KokoroService(SpeechService):
         lang_code: Language code for Kokoro pipeline ("a" = American English).
     """
 
-    def __init__(self, voice="am_puck", lang_code="a", **kwargs):
+    def __init__(self, voice="am_puck", lang_code=None, **kwargs):
         SpeechService.__init__(self, **kwargs)
         self.voice = resolve_voice(voice)
-        self.lang_code = lang_code
+        # Auto-detect language from voice prefix, or use explicit override
+        self.lang_code = lang_code if lang_code else _lang_from_voice(self.voice)
         self._pipeline = None
+        self._pipeline_lang = None
 
     @property
     def pipeline(self):
-        if self._pipeline is None:
+        # Re-create pipeline if language changed (e.g. after set_voice())
+        if self._pipeline is None or self._pipeline_lang != self.lang_code:
             from kokoro import KPipeline
             self._pipeline = KPipeline(lang_code=self.lang_code)
+            self._pipeline_lang = self.lang_code
         return self._pipeline
 
     def generate_from_text(

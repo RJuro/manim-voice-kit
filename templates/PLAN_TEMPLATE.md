@@ -4,7 +4,7 @@
 - **Topic:**
 - **Target audience:**
 - **Duration target:** (3–7 minutes recommended)
-- **Voice:** (puck, heart, george, bella — see kokoro_service.py)
+- **Voice:** (50+ voices, 9 languages — e.g. puck, heart, george, dora, nicola, xiaobei — see kokoro_service.py)
 - **Tone:** (educational, conversational, formal)
 
 ## Scene Outline
@@ -50,3 +50,4 @@
 - **Complex animations to prototype first:** (anything risky — morph between states, plate diagrams)
 - **Potential overlap risks:** (scenes with many elements on screen at once)
 - **Pronunciation notes for TTS:** (acronyms to spell out, words to phonetically hint)
+- **Languages/voice switching:** (if using multiple languages — list voices per scene, note `misaki[ja]`/`misaki[zh]` if needed)

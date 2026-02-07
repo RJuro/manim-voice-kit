@@ -114,6 +114,7 @@ with self.voiceover(text="Short sentence. Max two sentences.") as tracker:
 - `tracker.duration` gives exact audio length — use it to pace animations
 - `safe_wait()` pads remaining time: `self.wait(max(0.05, t))`
 - Spell out acronyms: "L D A" not "LDA"
+- Switch voices mid-video: `self.set_speech_service(KokoroService(voice="dora"))` — language auto-detected from voice prefix
 
 **KokoroService — WAV patch (already in `kokoro_service.py`):**
 ```python
@@ -246,16 +247,42 @@ ffmpeg -i input.mp4 -c:v libx264 -crf 23 -c:a aac -b:a 128k output_compressed.mp
 | `Transform` | Morph between states | `Transform(old, new)` |
 | `FadeIn(shift=)` | Directional entrance | `FadeIn(obj, shift=LEFT * 0.5)` |
 
-## Voice Options
+## Voices & Languages
+
+50+ voices across 9 languages. Language is auto-detected from the voice prefix — no need to set `lang_code` manually.
+
+| Language | Voices | Extra package needed |
+|----------|--------|---------------------|
+| English (US) | `puck`, `heart`, `bella`, `nova`, +16 more | — |
+| English (UK) | `george`, `alice`, `emma`, `lily`, +4 more | — |
+| Spanish | `dora`, `alex` | — |
+| French | `siwis` | — |
+| Hindi | `omega`, `psi`, `hf_alpha`, `hf_beta` | — |
+| Italian | `nicola`, `sara` | — |
+| Japanese | `gongitsune`, `kumo`, `nezumi`, +2 more | `misaki[ja]` |
+| Portuguese (BR) | `pf_dora`, `pm_alex` | — |
+| Mandarin | `xiaobei`, `yunxi`, `xiaoxiao`, +5 more | `misaki[zh]` |
 
 ```python
-self.set_speech_service(KokoroService(voice="puck"))    # American male (default)
-self.set_speech_service(KokoroService(voice="heart"))   # American female
-self.set_speech_service(KokoroService(voice="george"))  # British male
-self.set_speech_service(KokoroService(voice="bella"))   # American female
+# Single voice (language auto-detected)
+self.set_speech_service(KokoroService(voice="puck"))      # American English
+self.set_speech_service(KokoroService(voice="dora"))      # Spanish
+self.set_speech_service(KokoroService(voice="xiaobei"))   # Mandarin Chinese
 ```
 
-Full list in `kokoro_service.py`. Accepts short names or full IDs (`"am_puck"`).
+**Switching voices mid-video** (e.g. for multilingual demos):
+```python
+# In any scene method:
+self.set_speech_service(KokoroService(voice="puck"))
+with self.voiceover(text="English narration here.") as tracker:
+    ...
+
+self.set_speech_service(KokoroService(voice="dora"))
+with self.voiceover(text="Y ahora en español.") as tracker:
+    ...
+```
+
+Full list in `kokoro_service.py`. Accepts short names (`"puck"`) or full IDs (`"am_puck"`).
 
 ## Reference Example
 

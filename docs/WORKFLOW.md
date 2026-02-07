@@ -74,20 +74,22 @@ Study `projects/lda/lda_video.py` for a full implementation.
 
 ## 5. Extract Screenshots and Review
 
-Extract frames at regular intervals:
+**This is the most important step.** Visual issues are invisible in code — you have to look at screenshots. Extract frames every 2 seconds and check every one:
 
 ```bash
 ./scripts/extract_frames.sh media/videos/my_video/720p30/MyExplainer.mp4 screenshots 2
 ```
 
-Check every frame for:
+Open the screenshots folder and check **every frame** for:
 - Text overlapping other text or graphics
-- Elements going off-screen
+- Elements going off-screen or pushed to edges
+- Layouts that look cramped or unbalanced
 - Font kerning breaks (bump font_size to 18+ for long words)
 - Labels covering what they annotate
 - Boxes not enclosing their content
+- Elements lingering from previous animations
 
-Optional — run the visual QA scorer:
+Optional — run the visual QA scorer for automated clutter detection:
 
 ```bash
 uv run python scripts/visual_qa.py --video media/videos/.../MyExplainer.mp4

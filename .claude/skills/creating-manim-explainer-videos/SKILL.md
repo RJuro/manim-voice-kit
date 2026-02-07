@@ -146,7 +146,7 @@ if _project_root not in sys.path:
 
 ## Phase 4: Render & Review
 
-Render the video, extract screenshots, and review.
+Render the video, extract screenshots, and review. **This is the most important phase** — visual issues (overlaps, off-screen elements, cramped layouts) are invisible until you look at screenshots. Never skip this step.
 
 **Steps:**
 
@@ -160,13 +160,15 @@ Render the video, extract screenshots, and review.
 ./scripts/extract_frames.sh media/videos/<name>_video/720p30/ClassName.mp4 screenshots 2
 ```
 
-3. **Review every screenshot for:**
+3. **Review EVERY screenshot.** This is critical — most quality issues are only visible in screenshots, not in code. Check for:
    - Text overlapping other text or graphics
-   - Elements going off-screen
+   - Elements going off-screen or pushed to edges
+   - Layouts that look cramped or unbalanced
    - Font kerning breaks (bump font_size to 18+ for long words)
    - Labels covering what they annotate
    - Boxes not enclosing their content
-   - Greek letters rendering as ASCII
+   - Greek letters rendering as ASCII instead of math symbols
+   - Elements from previous animations lingering when they shouldn't
 
 4. **Optional: run visual QA scorer:**
 ```bash
@@ -177,7 +179,7 @@ uv run python scripts/visual_qa.py --video media/videos/.../ClassName.mp4
 ```bash
 cp templates/REVIEW_TEMPLATE.md projects/<name>/REVIEW.md
 ```
-Fill in per-scene feedback, or ask the user to review and fill it in.
+Fill in per-scene feedback with specific timestamps and screenshot paths. Or ask the user to review and fill it in.
 
 **Output:** Populated `REVIEW.md` with specific issues. Proceed to Phase 5.
 

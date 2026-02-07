@@ -23,16 +23,16 @@ https://github.com/user-attachments/assets/placeholder
 ## Prerequisites
 
 ```bash
+# System dependencies
 brew install cairo pkg-config ffmpeg
-# Python 3.12 (Kokoro requires <3.13) — uv handles the venv
 ```
 
 ## Quick Start
 
 ```bash
-# Clone and install
+# Clone and install — creates a .venv with Python 3.12 automatically
 git clone <repo-url> && cd manim-voice-kit
-uv sync
+uv sync   # installs all deps into .venv (Python 3.12, Kokoro requires <3.13)
 
 # Create a project and describe your topic
 mkdir -p projects/my_topic/input
@@ -62,8 +62,8 @@ Or render the included example directly:
 1. **Describe your topic** — drop source materials into `projects/<name>/input/`
 2. **Plan the video** — agent generates a scene-by-scene plan in `PLAN.md`
 3. **Build** — agent writes scene code following the audio-first pattern
-4. **Render & review** — render at 720p30, extract screenshots, spot issues
-5. **Iterate** — agent fixes issues, re-renders, you review again
+4. **Render & review** — render at 720p30, extract screenshots every 2s, **review every frame** for overlaps/clutter
+5. **Iterate** — agent fixes issues, re-renders, you review screenshots again
 6. **Ship** — final render at 1080p60
 
 See [docs/WORKFLOW.md](docs/WORKFLOW.md) for the full step-by-step process.

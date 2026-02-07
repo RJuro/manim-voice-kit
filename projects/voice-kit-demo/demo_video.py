@@ -47,6 +47,8 @@ class VoiceKitDemo(VoiceoverScene):
         self.clear_scene()
         self.scene_3_audio_first()
         self.clear_scene()
+        self.scene_3b_math()
+        self.clear_scene()
         self.scene_4_voices()
         self.clear_scene()
         self.scene_5_closer()
@@ -235,87 +237,200 @@ class VoiceKitDemo(VoiceoverScene):
     # ── Scene 3: Audio-First ──────────────────────────────────────
 
     def scene_3_audio_first(self):
-        self.use_voice("george")  # British male
+        self.use_voice("puck")  # Keep main narrator for technical explanation
 
         heading = Text("The Audio-First Pattern", font=FONT, font_size=38,
                        color=CORAL, weight=BOLD)
         heading.to_edge(UP, buff=0.6)
         self.play(FadeIn(heading, shift=DOWN * 0.2), run_time=0.5)
 
-        # Pseudo-code block
-        code_lines = [
-            'voiceover("Your narration here")',
-            '  → duration = 3.2 seconds',
-            '  → animate within 3.2s',
-        ]
-        code_group = VGroup()
-        for line in code_lines:
-            t = Text(line, font="Courier New", font_size=20, color=TEXTDARK)
-            code_group.add(t)
-        code_group.arrange(DOWN, aligned_edge=LEFT, buff=0.25)
-
-        code_bg = RoundedRectangle(
-            corner_radius=0.15, width=code_group.width + 0.8,
-            height=code_group.height + 0.6,
-            color=TEXTMUTE, fill_color=BG, fill_opacity=0.8, stroke_width=1
-        )
-        code_bg.move_to(code_group)
-        code_block = VGroup(code_bg, code_group).move_to(LEFT * 2.5)
-
-        # Waveform (simplified as a jagged line)
-        wave_points = []
-        import numpy as np
-        np.random.seed(42)
-        for i in range(60):
-            x = i * 0.08
-            y = np.random.uniform(-0.3, 0.3) * np.sin(i * 0.5)
-            wave_points.append([x, y, 0])
-
-        waveform = VMobject(color=BLUE, stroke_width=2)
-        waveform.set_points_smoothly([np.array(p) for p in wave_points])
-        waveform.move_to(RIGHT * 2 + UP * 0.5)
-        wave_label = Text("audio", font=FONT, font_size=16, color=BLUE)
-        wave_label.next_to(waveform, UP, buff=0.15)
-
-        # Timeline bar
-        timeline = Rectangle(
-            width=waveform.width, height=0.35,
-            color=GREEN, fill_color=GREEN, fill_opacity=0.3, stroke_width=2
-        )
-        timeline.move_to(RIGHT * 2 + DOWN * 0.5)
-        tl_label = Text("animations", font=FONT, font_size=16, color=GREEN)
-        tl_label.next_to(timeline, DOWN, buff=0.15)
-
-        # Sync label
-        sync = Text("= perfect sync", font=FONT, font_size=22,
-                     color=CORAL, weight=BOLD)
-        sync.next_to(VGroup(waveform, timeline), RIGHT, buff=0.5)
-
         with self.voiceover(
             text="The secret sauce is the audio-first pattern."
         ) as tracker:
-            self.play(Write(code_group[0]), run_time=0.8)
-            self.play(FadeIn(code_bg), run_time=0.3)
+            # Step 1: "Generate speech" row
+            speech_icon = RoundedRectangle(
+                corner_radius=0.1, width=1.2, height=0.7,
+                color=BLUE, fill_color=BLUE, fill_opacity=0.12, stroke_width=2
+            )
+            speech_label = Text("Speech", font=FONT, font_size=18,
+                                color=BLUE, weight=BOLD)
+            speech_label.move_to(speech_icon)
+            speech_grp = VGroup(speech_icon, speech_label)
+
+            arrow1 = Arrow(ORIGIN, RIGHT * 1.0, buff=0, color=TEXTMUTE,
+                           stroke_width=2, max_tip_length_to_length_ratio=0.15)
+
+            duration_box = RoundedRectangle(
+                corner_radius=0.1, width=2.4, height=0.7,
+                color=BLUE, fill_color=BLUE, fill_opacity=0.08, stroke_width=1.5
+            )
+            duration_text = Text("duration = 3.2s", font="Courier New",
+                                 font_size=18, color=BLUE)
+            duration_text.move_to(duration_box)
+            duration_grp = VGroup(duration_box, duration_text)
+
+            row1 = VGroup(speech_grp, arrow1, duration_grp).arrange(RIGHT, buff=0.3)
+            row1_label = Text("1. Generate speech first", font=FONT,
+                              font_size=16, color=TEXTSEC)
+            row1_label.next_to(row1, LEFT, buff=0.4)
+
+            row1_full = VGroup(row1_label, row1)
+
+            self.play(FadeIn(row1_full, shift=RIGHT * 0.3), run_time=1.0)
+            self.safe_wait(tracker.duration - 1.0)
+
+        self.pause(0.3)
+
+        with self.voiceover(
+            text="Speech is generated first. Its exact duration then drives perfectly timed animations."
+        ) as tracker:
+            # Step 2: "Fill with animations" row
+            anim_icon = RoundedRectangle(
+                corner_radius=0.1, width=1.2, height=0.7,
+                color=GREEN, fill_color=GREEN, fill_opacity=0.12, stroke_width=2
+            )
+            anim_label = Text("Animate", font=FONT, font_size=18,
+                              color=GREEN, weight=BOLD)
+            anim_label.move_to(anim_icon)
+            anim_grp = VGroup(anim_icon, anim_label)
+
+            arrow2 = Arrow(ORIGIN, RIGHT * 1.0, buff=0, color=TEXTMUTE,
+                           stroke_width=2, max_tip_length_to_length_ratio=0.15)
+
+            timeline = Rectangle(
+                width=2.4, height=0.7,
+                color=GREEN, fill_color=GREEN, fill_opacity=0.2, stroke_width=2
+            )
+            tl_text = Text("fill 3.2s exactly", font="Courier New",
+                           font_size=18, color=GREEN)
+            tl_text.move_to(timeline)
+            tl_grp = VGroup(timeline, tl_text)
+
+            row2 = VGroup(anim_grp, arrow2, tl_grp).arrange(RIGHT, buff=0.3)
+            row2_label = Text("2. Fill with animations", font=FONT,
+                              font_size=16, color=TEXTSEC)
+            row2_label.next_to(row2, LEFT, buff=0.4)
+
+            row2_full = VGroup(row2_label, row2)
+            row2_full.next_to(row1_full, DOWN, buff=0.5, aligned_edge=LEFT)
+
+            self.play(FadeIn(row2_full, shift=RIGHT * 0.3), run_time=1.0)
+            self.safe_wait(tracker.duration - 1.0)
+
+        self.pause(0.3)
+
+        with self.voiceover(
+            text="No guessing. No manual sync. Audio and visuals always match."
+        ) as tracker:
+            # Result badge
+            sync_badge = RoundedRectangle(
+                corner_radius=0.15, width=5.5, height=0.7,
+                color=CORAL, fill_color=CORAL, fill_opacity=0.12, stroke_width=2
+            )
+            sync_text = Text("= Perfect Sync", font=FONT, font_size=24,
+                             color=CORAL, weight=BOLD)
+            sync_text.move_to(sync_badge)
+            sync_grp = VGroup(sync_badge, sync_text)
+            sync_grp.next_to(row2_full, DOWN, buff=0.6)
+
+            self.play(GrowFromCenter(sync_grp), run_time=0.8)
+            self.safe_wait(tracker.duration - 0.8)
+
+        self.pause()
+
+    # ── Scene 3b: Math Visualization ──────────────────────────────
+
+    def scene_3b_math(self):
+        self.use_voice("george")  # British voice for the math bit
+
+        heading = Text("Built for Complex Visuals", font=FONT, font_size=38,
+                       color=CORAL, weight=BOLD)
+        heading.to_edge(UP, buff=0.6)
+        self.play(FadeIn(heading, shift=DOWN * 0.2), run_time=0.5)
+
+        with self.voiceover(
+            text="Manim was built for math. Render publication-quality equations, "
+                 "Greek symbols, and step-by-step derivations."
+        ) as tracker:
+            # Show Bayes' theorem — split into LHS and fraction as
+            # separate MathTex strings for label positioning.
+            eq1 = MathTex(
+                r"P(\theta | \mathbf{x})",         # [0] posterior (LHS)
+                r"= \frac{ P(\mathbf{x} | \theta) \, P(\theta) }{ P(\mathbf{x}) }",  # [1] RHS
+                font_size=40, color=TEXTDARK
+            )
+            eq1.move_to(UP * 0.5)
+
+            # Labels
+            lbl_post = Text("posterior", font=FONT, font_size=16, color=CORAL)
+            lbl_like = Text("likelihood", font=FONT, font_size=16, color=BLUE)
+            lbl_prior = Text("prior", font=FONT, font_size=16, color=GREEN)
+
+            self.play(Write(eq1), run_time=2.0)
+
+            # Position labels below the full equation with clear spacing.
+            # "posterior" under the LHS, "likelihood" and "prior" spaced
+            # under the fraction so they don't overlap each other.
+            eq_bottom_y = eq1.get_bottom()[1] - 0.3
+            lbl_post.next_to(eq1[0], DOWN, buff=0.3)
+            # Place likelihood left-of-center and prior right-of-center
+            # under the fraction (eq1[1])
+            frac_x = eq1[1].get_center()[0]
+            lbl_like.move_to([frac_x - 0.55, eq_bottom_y, 0])
+            lbl_prior.move_to([frac_x + 0.65, eq_bottom_y, 0])
+
             self.play(
-                Write(code_group[1]),
-                Write(code_group[2]),
+                FadeIn(lbl_post, shift=UP * 0.1),
+                FadeIn(lbl_like, shift=UP * 0.1),
+                FadeIn(lbl_prior, shift=UP * 0.1),
                 run_time=0.8
             )
+            self.safe_wait(tracker.duration - 2.8)
+
+        self.pause(0.3)
+
+        with self.voiceover(
+            text="Animate transformations between equations. "
+                 "Show each step as you explain it."
+        ) as tracker:
+            # Transform to a simpler form
+            eq2 = MathTex(
+                r"\theta^* = \arg\max_\theta \, "
+                r"\log P(\mathbf{x} | \theta) + \log P(\theta)",
+                font_size=36, color=TEXTDARK
+            )
+            eq2.move_to(UP * 0.5)
+
+            self.play(
+                FadeOut(lbl_post), FadeOut(lbl_like), FadeOut(lbl_prior),
+                run_time=0.4
+            )
+            self.play(TransformMatchingShapes(eq1, eq2), run_time=1.5)
             self.safe_wait(tracker.duration - 1.9)
 
         self.pause(0.3)
 
         with self.voiceover(
-            text="Speech is generated first. Its exact duration then drives perfectly timed animations. No guessing. No manual sync."
+            text="Graphs, matrices, diagrams — anything you can describe, Manim can animate."
         ) as tracker:
-            self.play(Create(waveform), FadeIn(wave_label), run_time=1.0)
+            # Show a small matrix decomposition
+            self.play(FadeOut(eq2), run_time=0.4)
+
+            mat_a = MathTex(r"\mathbf{A}", font_size=44, color=CORAL)
+            approx = MathTex(r"\approx", font_size=44, color=TEXTDARK)
+            mat_w = MathTex(r"\mathbf{W}", font_size=44, color=GREEN)
+            times = MathTex(r"\times", font_size=44, color=TEXTDARK)
+            mat_h = MathTex(r"\mathbf{H}", font_size=44, color=BLUE)
+
+            decomp = VGroup(mat_a, approx, mat_w, times, mat_h)
+            decomp.arrange(RIGHT, buff=0.3).move_to(ORIGIN)
+
             self.play(
-                GrowFromEdge(timeline, LEFT),
-                FadeIn(tl_label),
-                run_time=0.8
+                LaggedStart(*[FadeIn(m, shift=UP * 0.2) for m in decomp],
+                            lag_ratio=0.15),
+                run_time=1.2
             )
-            self.play(FadeIn(sync, shift=LEFT * 0.3), run_time=0.6)
-            self.safe_wait(tracker.duration - 2.4)
+            self.safe_wait(tracker.duration - 1.6)
 
         self.pause()
 

@@ -7,9 +7,9 @@ set -euo pipefail
 #   ./scripts/render.sh <scene_file> <ClassName> [ql|qm|qh]
 #
 # Examples:
-#   ./scripts/render.sh examples/lda/lda_video.py LDAExplainer ql   # low quality, fast
-#   ./scripts/render.sh examples/lda/lda_video.py LDAExplainer qm   # 720p30 for review
-#   ./scripts/render.sh examples/lda/lda_video.py LDAExplainer qh   # 1080p60 final
+#   ./scripts/render.sh projects/lda/lda_video.py LDAExplainer ql   # low quality, fast
+#   ./scripts/render.sh projects/lda/lda_video.py LDAExplainer qm   # 720p30 for review
+#   ./scripts/render.sh projects/lda/lda_video.py LDAExplainer qh   # 1080p60 final
 
 SCENE="${1:?Usage: render.sh <scene_file> <ClassName> [ql|qm|qh]}"
 CLASS="${2:?Usage: render.sh <scene_file> <ClassName> [ql|qm|qh]}"

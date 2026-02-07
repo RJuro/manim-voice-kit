@@ -2,7 +2,7 @@
 LDA Explainer Video v4 — cinematic rewrite.
 
 5 scenes, ~7 minutes, narrated with Kokoro am_puck voice.
-Render:  uv run manim render -ql examples/lda/lda_video.py LDAExplainer
+Render:  uv run manim render -ql projects/lda/lda_video.py LDAExplainer
 """
 
 import sys

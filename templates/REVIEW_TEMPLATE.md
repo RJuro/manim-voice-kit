@@ -5,6 +5,15 @@
 
 ---
 
+## Iteration Log
+
+### Iteration 1 — [date]
+- **Changes from previous:** (first pass — initial render)
+- **Render quality:** ql / qm / qh
+- **Reviewed by:** (human / Claude / both)
+
+---
+
 ## Global Notes
 - Overall pacing:
 - Visual style direction:
@@ -50,3 +59,9 @@
 1.
 2.
 - Anything to remove completely:
+
+---
+
+## Decision
+- [ ] **Iterate more** — issues above need fixing before shipping
+- [ ] **Ship it** — good enough, proceed to final render (`qh`)

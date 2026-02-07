@@ -2,7 +2,7 @@
 Starter video — minimal 3-scene skeleton with voiceover.
 
 Copy this file and edit to create your own explainer video.
-Render:  uv run manim render -ql examples/my_video/my_video.py MyExplainer
+Render:  uv run manim render -ql projects/my_topic/my_video.py MyExplainer
 """
 
 import sys

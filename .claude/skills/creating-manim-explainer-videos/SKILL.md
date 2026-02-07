@@ -3,18 +3,20 @@ name: creating-manim-explainer-videos
 description: Use when creating narrated animated explainer videos with Manim and TTS, when asked to produce educational math/ML/concept animations with voiceover, or when iterating on Manim video quality via render-review cycles
 ---
 
-# Creating Narrated Explainer Videos with Manim + Kokoro TTS
+# Creating Narrated Explainer Videos — Orchestration Skill
 
 ## Overview
 
-Full pipeline for producing narrated animated explainer videos using **Manim Community** for animation and **Kokoro TTS** (via `manim-voiceover`) for narration. The core insight: audio drives timing — generate speech first, then fill the known duration with animations.
+Full pipeline for producing narrated animated explainer videos using **Manim Community** for animation and **Kokoro TTS** for narration. This skill orchestrates the entire flow from topic input to shipped video.
+
+**Core insight:** Audio drives timing — generate speech first, then fill the known duration with animations.
 
 ## When to Use
 
-- Building narrated educational/explainer animations
-- User asks for "3Blue1Brown-style" videos with voiceover
+- User wants to create a narrated explainer video
+- User drops source materials and asks "make a video about this"
 - Iterating on Manim video quality (overlaps, timing, style)
-- Combining Manim with any local TTS service
+- User asks for "3Blue1Brown-style" videos with voiceover
 
 ## Tech Stack
 
@@ -26,48 +28,95 @@ Full pipeline for producing narrated animated explainer videos using **Manim Com
 | Audio | `soundfile`, `numpy` | For WAV handling |
 | Rendering | `ffmpeg`, `cairo`, `pkg-config` | System deps via brew |
 
-**Setup:**
-```bash
-brew install cairo pkg-config ffmpeg
-uv init && uv add manim manim-voiceover "kokoro>=0.9" "misaki[en]" soundfile numpy
-```
+---
 
-Pin Python `>=3.12, <3.13` in `pyproject.toml` (Kokoro incompatible with 3.13).
-
-## The Core Loop
+## The Six Phases
 
 ```
-Plan scenes → Write code → Render → Screenshot review → Fix → Re-render
-                                          ↑                       |
-                                          └───────────────────────┘
+Input → Plan → Build → Render & Review → Iterate → Ship
+                         ↑                    |
+                         └────────────────────┘
 ```
 
-Each iteration: render at 720p30 (`-qm --fps 30`), extract screenshots at 30s intervals, visually inspect every frame for overlaps/kerning/positioning, fix, re-render.
+---
 
-## Audio-First Timing Pattern
+## Phase 1: Input Analysis
 
-This is the key architectural pattern. Every voiceover block follows:
+Read everything in `projects/<name>/input/` and understand the request.
+
+**Steps:**
+1. Read all files in the project's `input/` folder (brief.md, notes, papers, links)
+2. Identify: topic, audience, scope, duration, tone
+3. Ask clarifying questions if anything is ambiguous:
+   - What's the target audience's existing knowledge?
+   - How long should the video be?
+   - Any visual style preferences?
+   - What should be emphasized vs. skimmed?
+
+**Output:** Clear understanding of what to build. Proceed to Phase 2.
+
+---
+
+## Phase 2: Plan the Video
+
+Generate `projects/<name>/PLAN.md` using `templates/PLAN_TEMPLATE.md`.
+
+**Steps:**
+1. Copy the plan template: `cp templates/PLAN_TEMPLATE.md projects/<name>/PLAN.md`
+2. Fill in every section:
+   - **Topic & Audience** — from input analysis
+   - **Scene Outline** — 3–6 scenes, each 30–90 seconds
+   - **For each scene:** full narration script, visual description, key animations
+   - **Visual Design** — color palette, recurring elements
+   - **Technical Notes** — LaTeX symbols, risky animations, overlap risks
+3. Follow these planning rules:
+   - Max 2 sentences per voiceover block
+   - Spell out acronyms for TTS ("L D A" not "LDA")
+   - Assign one color per concept, never change it
+   - Plan `clear_scene()` transitions between scenes
+4. Present the plan to the user for review
+5. Iterate on the plan until approved
+
+**Output:** Approved `PLAN.md`. Proceed to Phase 3.
+
+---
+
+## Phase 3: Build the Video
+
+Generate video code from the approved plan.
+
+**Steps:**
+1. Copy the starter template: `cp templates/starter_video.py projects/<name>/<name>_video.py`
+2. Implement each scene as a separate method following the audio-first pattern:
 
 ```python
 with self.voiceover(text="Short sentence. Max two sentences.") as tracker:
-    # tracker.duration is KNOWN — audio already generated
     self.play(SomeAnimation(), run_time=1.0)
-    self.play(AnotherAnimation(), run_time=0.8)
-    self.safe_wait(tracker.duration - 2.0)  # fill remaining time
+    self.safe_wait(tracker.duration - 1.0)
 ```
 
-**Rules:**
-1. Kokoro speeds up with long text — send **max 2 sentences** per voiceover call
-2. `tracker.duration` gives exact audio length — use it to pace animations
-3. `safe_wait()` pads remaining time: `self.wait(max(0.05, t))`
-4. Add `pause()` (0.6s silence) between voiceover blocks for breathing room
+3. Follow these build rules:
 
-## KokoroService — Required WAV Patch
+**Architecture:**
+- One `VoiceoverScene` subclass with `scene_N_*()` methods
+- `clear_scene()` between scenes (FadeOut everything + 0.3s wait)
+- `pause()` (0.6s) between voiceover blocks
+- `safe_wait()` to avoid negative-time errors
 
-`manim-voiceover` expects MP3 but Kokoro outputs WAV. Monkey-patch `get_duration` in **both** modules:
+**Style:**
+- `FONT = "Arial"` — clean kerning at all sizes with Pango
+- Fixed color per concept, defined at top of file
+- `MathTex(r"\theta")` for Greek letters, never unicode
+- `MathTex(r"\rightarrow")` for arrows, never text `"->"`
 
+**Audio:**
+- Max 2 sentences per `voiceover()` call (Kokoro speeds up with long text)
+- `tracker.duration` gives exact audio length — use it to pace animations
+- `safe_wait()` pads remaining time: `self.wait(max(0.05, t))`
+- Spell out acronyms: "L D A" not "LDA"
+
+**KokoroService — WAV patch (already in `kokoro_service.py`):**
 ```python
-# kokoro_service.py — key fix
 import soundfile as sf
 from manim_voiceover.services.base import SpeechService
 
@@ -75,134 +124,145 @@ def _wav_duration(path):
     data, sr = sf.read(path)
     return len(data) / sr
 
-# Patch BOTH modules that call get_duration
 import manim_voiceover.modify_audio as _ma
 import manim_voiceover.tracker as _tr
 _ma.get_duration = _wav_duration
 _tr.get_duration = _wav_duration
 ```
 
-Without this: `HeaderNotFoundError` when manim-voiceover tries to read WAV as MP3.
-
-## Scene Architecture
-
+**sys.path setup (required at top of every video file):**
 ```python
-class MyExplainer(VoiceoverScene):
-    def construct(self):
-        self.camera.background_color = BG
-        self.set_speech_service(KokoroService(voice="am_puck"))
-        self.scene_1_intro()
-        self.clear_scene()      # FadeOut everything + short wait
-        self.scene_2_main()
-        self.clear_scene()
-        # ...
-
-    def clear_scene(self):
-        self.play(*[FadeOut(m) for m in self.mobjects], run_time=0.6)
-        self.wait(0.3)
+import sys
+from pathlib import Path
+_project_root = str(Path(__file__).resolve().parent.parent.parent)
+if _project_root not in sys.path:
+    sys.path.insert(0, _project_root)
 ```
 
-Keep each scene as a separate method. Use `clear_scene()` between them.
+**Output:** Working `<name>_video.py`. Proceed to Phase 4.
 
-## Style Patterns
+---
 
-### Color Identity Map
-Assign a fixed color to each recurring concept. Never change it.
-```python
-TOPIC_COLORS = [CORAL, GOLD, GREEN, BLUE]
-# alpha/theta always GOLD, z/w always CORAL, phi/beta always GREEN
+## Phase 4: Render & Review
+
+Render the video, extract screenshots, and review.
+
+**Steps:**
+
+1. **Render at review quality:**
+```bash
+./scripts/render.sh projects/<name>/<name>_video.py ClassName qm
 ```
 
-### Cinematic Moves (use sparingly, not all at once)
+2. **Extract screenshots** (every 2 seconds for thorough review):
+```bash
+./scripts/extract_frames.sh media/videos/<name>_video/720p30/ClassName.mp4 screenshots 2
+```
+
+3. **Review every screenshot for:**
+   - Text overlapping other text or graphics
+   - Elements going off-screen
+   - Font kerning breaks (bump font_size to 18+ for long words)
+   - Labels covering what they annotate
+   - Boxes not enclosing their content
+   - Greek letters rendering as ASCII
+
+4. **Optional: run visual QA scorer:**
+```bash
+uv run python scripts/visual_qa.py --video media/videos/.../ClassName.mp4
+```
+
+5. **Create review file:**
+```bash
+cp templates/REVIEW_TEMPLATE.md projects/<name>/REVIEW.md
+```
+Fill in per-scene feedback, or ask the user to review and fill it in.
+
+**Output:** Populated `REVIEW.md` with specific issues. Proceed to Phase 5.
+
+---
+
+## Phase 5: Iterate
+
+Read feedback, apply fixes, re-render, repeat.
+
+**Steps:**
+1. Read `projects/<name>/REVIEW.md`
+2. Apply fixes — prioritize by severity:
+   - **High:** Overlaps, off-screen elements, wrong content
+   - **Med:** Timing, pacing, animation polish
+   - **Low:** Style tweaks, nice-to-haves
+3. Re-render at review quality (`qm`)
+4. Re-extract screenshots
+5. Update the Iteration Log in `REVIEW.md`:
+   - Increment iteration number
+   - Note what was changed
+   - Note remaining issues
+6. Review again (or ask user to review)
+7. Repeat until the Decision checkbox says "Ship it"
+
+**Output:** Video that passes review. Proceed to Phase 6.
+
+---
+
+## Phase 6: Ship
+
+Final high-quality render.
+
+**Steps:**
+1. Render at final quality:
+```bash
+./scripts/render.sh projects/<name>/<name>_video.py ClassName qh
+```
+2. Output is at `media/videos/<name>_video/1080p60/ClassName.mp4`
+3. Generate subtitles if not already present (from the `.srt` Manim produces)
+4. Compress for sharing if needed:
+```bash
+ffmpeg -i input.mp4 -c:v libx264 -crf 23 -c:a aac -b:a 128k output_compressed.mp4
+```
+
+---
+
+## Common Pitfalls
+
+| Problem | Cause | Fix |
+|---------|-------|-----|
+| `HeaderNotFoundError` | WAV file read as MP3 | Monkey-patch `get_duration` (see kokoro_service.py) |
+| Kokoro sounds rushed | Text chunk too long | Max 2 sentences per voiceover call |
+| LaTeX error | Unicode Greek in MathTex | Use `r"\theta"` not `"θ"` |
+| `TypeError: str/Path` | KokoroService cache_dir | Add `cache_dir = Path(cache_dir)` |
+| Text overlap | Elements too close | Screenshot review + adjust positions |
+| Word broken | Pango kerning at small font size | Increase font_size or shorten word |
+
+## Cinematic Animations (use sparingly)
 
 | Move | When | Code |
 |------|------|------|
 | `LaggedStart` | Staggered reveals | `LaggedStart(*anims, lag_ratio=0.1)` |
 | `GrowFromCenter` | Key element entrance | `GrowFromCenter(node)` |
 | `GrowFromEdge` | Bars, lists | `GrowFromEdge(bar, LEFT)` |
-| `Circumscribe` | Emphasize important term | `Circumscribe(obj, color=GOLD, buff=0.1)` |
+| `Circumscribe` | Emphasize term | `Circumscribe(obj, color=GOLD, buff=0.1)` |
 | `Indicate` | Pulse attention | `Indicate(obj, color=COL, scale_factor=1.1)` |
-| `Transform` | Morph between states | `Transform(sparse_bars, diffuse_bars)` |
-| `Succession` | Sequential entrance | `Succession(anim1, anim2, anim3)` |
+| `Transform` | Morph between states | `Transform(old, new)` |
 | `FadeIn(shift=)` | Directional entrance | `FadeIn(obj, shift=LEFT * 0.5)` |
-| Scale + move | Zoom to make room | `grp.animate.scale(0.65).move_to(...)` |
 
-### Proper LaTeX
-Use `MathTex(r"\rightarrow")` for arrows, not text `"->"`. Use `MathTex(r"\theta")` not unicode `"θ"`.
-
-## Screenshot Review Process
-
-After every render:
-
-```bash
-# Render
-uv run manim render -qm --fps 30 video.py ClassName
-
-# Extract frames every 30 seconds
-ffmpeg -y -i output.mp4 -vf \
-  "select='isnan(prev_selected_t)+gte(t-prev_selected_t\,30)',setpts=N/FRAME_RATE/TB" \
-  -vsync vfr screenshots/frame_%03d.png
-
-# For targeted checks at specific timestamps
-ffmpeg -y -ss 150 -i output.mp4 -frames:v 1 screenshots/check.png
-```
-
-**Check every frame for:**
-- Text overlapping other text or graphics
-- Elements going off-screen
-- Font kerning breaks (Pango splits long words at small font sizes)
-- Labels covering content they're supposed to annotate
-- Plate/box rectangles not enclosing what they should
-
-## Font Handling
-
-**Use Arial** with Pango renderer. It has clean kerning at all sizes.
+## Voice Options
 
 ```python
-FONT = "Arial"
-Text("label", font=FONT, font_size=22)
+self.set_speech_service(KokoroService(voice="puck"))    # American male (default)
+self.set_speech_service(KokoroService(voice="heart"))   # American female
+self.set_speech_service(KokoroService(voice="george"))  # British male
+self.set_speech_service(KokoroService(voice="bella"))   # American female
 ```
 
-**Kerning breaks** happen at font_size <= 16 with long words like "hyperparameter". Fix: bump to font_size=18+, or use a shorter word.
+Full list in `kokoro_service.py`. Accepts short names or full IDs (`"am_puck"`).
 
-Run a font test scene if unsure which fonts render cleanly on your system.
+## Reference Example
 
-## Common Pitfalls
-
-| Problem | Cause | Fix |
-|---------|-------|-----|
-| `HeaderNotFoundError` | WAV file read as MP3 | Monkey-patch `get_duration` in both modules |
-| Kokoro sounds rushed | Text chunk too long | Max 2 sentences per voiceover call |
-| LaTeX error | Unicode Greek in MathTex | Use `r"\theta"` not `"θ"` |
-| `TypeError: str/Path` | KokoroService cache_dir | Add `cache_dir = Path(cache_dir)` |
-| Text overlap | Elements positioned too close | Screenshot review + adjust positions |
-| Word broken ("hyperparam eter") | Pango kerning at small font size | Increase font_size or shorten word |
-| Bars overlap with labels | `max_h` too large for available space | Reduce max bar height |
-| Old cached frames in screenshots | ffmpeg finding old partial files | Use timestamp-based extraction from final mp4 |
-
-## Narration Best Practices
-
-1. **Short chunks**: Max 2 sentences per `voiceover()` call
-2. **Breathing room**: Add `pause()` (0.6s) between blocks
-3. **Technical accuracy**: Hedge appropriately ("one of the most", "tends to", "often")
-4. **Spell out acronyms**: "L D A" not "LDA" for TTS pronunciation
-5. **Pronounce as words where needed**: "Bird Topic" for BERTopic
-6. **Match visual and audio**: If narration says "on the left", the element should be on the left
-7. **Build step by step**: Don't show the full diagram then explain — show each piece as you explain it
-
-## Render Commands
-
-```bash
-# Development (low quality, fast)
-uv run manim render -ql video.py ClassName
-
-# Review quality (720p30, good balance)
-uv run manim render -qm --fps 30 video.py ClassName
-
-# Final (1080p60)
-uv run manim render -qh --fps 60 video.py ClassName
-```
-
-## Feedback Cycle
-
-Create a `REVIEW.md` with sections per scene (timestamp ranges, description, empty feedback fields). User fills in feedback, you read it back and apply changes. This keeps feedback structured and traceable across iterations.
+See `projects/lda/` for a complete worked example:
+- `input/brief.md` — the original topic brief
+- `PLAN.md` — the video plan
+- `lda_video.py` — the implementation (~55k, 5 scenes)
+- `REVIEW.md` — review feedback
+- `LDAExplainer.mp4` — the rendered video
+- `LDAExplainer.srt` — subtitles

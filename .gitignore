@@ -1,7 +1,7 @@
 # Rendered output (large files)
 media/
-!examples/**/*.mp4
-!examples/**/*.srt
+!projects/**/*.mp4
+!projects/**/*.srt
 
 # Python
 __pycache__/

@@ -1,19 +1,54 @@
 # Video Creation Workflow
 
-Step-by-step process for creating narrated Manim explainer videos.
+End-to-end process for creating narrated Manim explainer videos, from topic idea to shipped video.
 
-## 1. Plan Your Scenes
+## 1. Describe Your Topic
 
-Outline the narration and visuals for each scene before writing code.
+Create a project folder and add your source materials:
 
-- Write the narration text first (the "script")
-- Sketch what should appear on screen for each line
-- Keep each voiceover block to **1–2 sentences max** (Kokoro speeds up with longer text)
-- Plan 3–6 scenes, each 30–90 seconds
+```bash
+mkdir -p projects/my_topic/input
+```
 
-## 2. Write Scene Code
+Add an `input/brief.md` with:
+- What to explain and target audience
+- Desired duration (3–7 minutes recommended)
+- Tone (educational, conversational, formal)
+- Key concepts to cover (and what to skip)
+- Any visual style preferences
 
-Use the audio-first pattern — generate speech, then fill the known duration with animations.
+You can also drop in reference papers, notes, or links — anything that helps describe the topic.
+
+See `projects/lda/input/brief.md` for an example.
+
+## 2. Plan the Video
+
+Generate a structured plan before writing any code.
+
+```bash
+cp templates/PLAN_TEMPLATE.md projects/my_topic/PLAN.md
+```
+
+Fill in (or ask Claude Code to fill in):
+- **Scene outline** — 3–6 scenes, 30–90 seconds each
+- **Full narration script** — max 2 sentences per voiceover block
+- **Visual description** — what appears on screen for each line
+- **Color palette** — one fixed color per concept
+- **Technical notes** — LaTeX symbols, risky animations
+
+Review and approve the plan before proceeding.
+
+See `projects/lda/PLAN.md` for a complete example.
+
+## 3. Build the Video
+
+Start from the template and implement each scene:
+
+```bash
+cp templates/starter_video.py projects/my_topic/my_video.py
+```
+
+Follow the **audio-first pattern** — generate speech, then fill the known duration with animations:
 
 ```python
 with self.voiceover(text="Short sentence. Max two sentences.") as tracker:
@@ -21,28 +56,20 @@ with self.voiceover(text="Short sentence. Max two sentences.") as tracker:
     self.safe_wait(tracker.duration - 1.0)  # fill remaining time
 ```
 
-Start from `templates/starter_video.py` or study `examples/lda/lda_video.py`.
-
-**Key patterns:**
+Key patterns:
 - `clear_scene()` between scenes — fades out everything
 - `pause()` (0.6s) between voiceover blocks for breathing room
 - `safe_wait()` to avoid negative-time errors
-- Use `MathTex(r"\theta")` for Greek letters, not unicode
+- `MathTex(r"\theta")` for Greek letters, not unicode
 
-## 3. Render at Low Quality
+Study `projects/lda/lda_video.py` for a full implementation.
 
-Fast iteration — catches animation logic errors.
+## 4. Render at Review Quality
 
-```bash
-./scripts/render.sh examples/my_video/my_video.py MyExplainer ql
-```
-
-## 4. Render at Medium Quality for Review
-
-720p30 — good enough to spot visual issues.
+720p30 — fast enough to iterate, good enough to spot issues.
 
 ```bash
-./scripts/render.sh examples/my_video/my_video.py MyExplainer qm
+./scripts/render.sh projects/my_topic/my_video.py MyExplainer qm
 ```
 
 ## 5. Extract Screenshots and Review
@@ -60,36 +87,39 @@ Check every frame for:
 - Labels covering what they annotate
 - Boxes not enclosing their content
 
-Optional: run the visual QA scorer for automatic clutter detection:
+Optional — run the visual QA scorer:
 
 ```bash
 uv run python scripts/visual_qa.py --video media/videos/.../MyExplainer.mp4
 ```
 
-## 6. Fill in Review Feedback
-
-Copy `templates/REVIEW_TEMPLATE.md` to your example directory and fill in per-scene feedback:
+## 6. Record Feedback
 
 ```bash
-cp templates/REVIEW_TEMPLATE.md examples/my_video/REVIEW.md
+cp templates/REVIEW_TEMPLATE.md projects/my_topic/REVIEW.md
 ```
 
-## 7. Fix Issues and Re-render
+Fill in per-scene feedback, update the iteration log, and mark the decision:
+- **Iterate more** — go back to step 3 and fix issues
+- **Ship it** — proceed to final render
 
-Read the review, apply fixes, re-render at medium quality. Repeat steps 4–7 until satisfied.
+## 7. Iterate
+
+Read the review, apply fixes, re-render at review quality. Repeat steps 4–6 until the review says "Ship it."
 
 ## 8. Final Render
 
 High quality — 1080p at 60fps:
 
 ```bash
-./scripts/render.sh examples/my_video/my_video.py MyExplainer qh
+./scripts/render.sh projects/my_topic/my_video.py MyExplainer qh
 ```
 
 ## Tips
 
-- **Font**: Use Arial (`FONT = "Arial"`) — clean kerning at all sizes with Pango
-- **Colors**: Assign a fixed color to each concept and never change it
-- **Greek letters**: Always use `MathTex(r"\alpha")`, never plain text "α"
-- **Voice**: Try different voices — `"puck"` (male), `"heart"` (female), `"george"` (British). See `kokoro_service.py` for the full list.
-- **Pronunciation**: Spell out acronyms for TTS ("L D A" not "LDA"), use phonetic hints ("Bird Topic" for BERTopic)
+- **Font:** Use Arial (`FONT = "Arial"`) — clean kerning at all sizes with Pango
+- **Colors:** Assign a fixed color to each concept and never change it
+- **Greek letters:** Always use `MathTex(r"\alpha")`, never plain text "α"
+- **Voice:** Try different voices — `"puck"` (male), `"heart"` (female), `"george"` (British). See `kokoro_service.py`.
+- **Pronunciation:** Spell out acronyms for TTS ("L D A" not "LDA"), use phonetic hints ("Bird Topic" for BERTopic)
+- **Short chunks:** Max 2 sentences per `voiceover()` call — Kokoro speeds up with longer text

@@ -1,0 +1,484 @@
+1
+00:00:00,800 --> 00:00:03,156
+Imagine you have ten thousand research
+
+2
+00:00:03,256 --> 00:00:05,225
+abstracts sitting in a database.
+
+3
+00:00:05,800 --> 00:00:07,828
+You need to understand what they're
+
+4
+00:00:07,928 --> 00:00:10,200
+about: topics, trends, emerging fields.
+
+5
+00:00:10,766 --> 00:00:13,516
+You could read them all, but that would take months.
+
+6
+00:00:14,100 --> 00:00:17,095
+What if there were hidden themes running through the
+
+7
+00:00:17,195 --> 00:00:21,025
+entire collection, that an algorithm could discover automatically?
+
+8
+00:00:21,600 --> 00:00:24,767
+That's exactly what topic models do. They reveal
+
+9
+00:00:24,867 --> 00:00:27,695
+latent themes in text from patterns of word
+
+10
+00:00:27,795 --> 00:00:32,325
+co-occurrence in a bag-of-words representation, ignoring word order.
+
+11
+00:00:33,700 --> 00:00:37,210
+One of the most influential and widely used topic
+
+12
+00:00:37,310 --> 00:00:41,335
+models is L D A: Latent Dirichlet Allocation, introduced
+
+13
+00:00:41,435 --> 00:00:44,725
+by Blei, Ng, and Jordan in two thousand three.
+
+14
+00:00:45,300 --> 00:00:49,119
+It's one of the most cited papers in probabilistic NLP,
+
+15
+00:00:49,219 --> 00:00:53,325
+with over sixty thousand citations. Let's see how it works.
+
+16
+00:00:55,400 --> 00:00:58,855
+L D A is a generative model. It tells a story about
+
+17
+00:00:58,955 --> 00:01:03,875
+how every document could have been created by a specific random process.
+
+18
+00:01:04,466 --> 00:01:07,798
+First, before writing a single word, the author picks
+
+19
+00:01:07,898 --> 00:01:10,841
+a recipe for the document: a mixture of topics.
+
+20
+00:01:11,433 --> 00:01:14,173
+This particular document might be forty-five
+
+21
+00:01:14,273 --> 00:01:17,851
+percent technology, twenty-five percent economics, twenty
+
+22
+00:01:17,951 --> 00:01:20,433
+percent climate, and ten percent health.
+
+23
+00:01:21,033 --> 00:01:24,785
+We call this mixture vector theta. Theta is simply a list
+
+24
+00:01:24,885 --> 00:01:29,583
+of percentages showing how much each topic contributes to one document.
+
+25
+00:01:30,166 --> 00:01:32,868
+Where does theta come from? It's drawn from a
+
+26
+00:01:32,968 --> 00:01:36,791
+Dirichlet distribution, controlled by a parameter called alpha.
+
+27
+00:01:37,366 --> 00:01:41,089
+Think of alpha as a dial that controls how focused or spread
+
+28
+00:01:41,189 --> 00:01:45,166
+out the mixture will be. We'll build intuition for this shortly.
+
+29
+00:01:46,466 --> 00:01:50,341
+Now comes word-by-word generation. For each position, the
+
+30
+00:01:50,441 --> 00:01:53,339
+author uses theta to randomly pick a topic,
+
+31
+00:01:53,439 --> 00:01:56,616
+then picks a word from that topic's vocabulary.
+
+32
+00:01:57,200 --> 00:02:00,166
+Each topic has its own characteristic words,
+
+33
+00:02:00,266 --> 00:02:02,675
+stored in a distribution called phi.
+
+34
+00:02:03,266 --> 00:02:06,854
+The technology topic might favour words like algorithm
+
+35
+00:02:06,954 --> 00:02:10,541
+or platform, while health favours vaccine or clinical.
+
+36
+00:02:11,033 --> 00:02:14,177
+And that's the entire generative story. Repeat
+
+37
+00:02:14,277 --> 00:02:16,858
+this for every word in every document.
+
+38
+00:02:17,433 --> 00:02:20,125
+Here's the key insight: each document is a
+
+39
+00:02:20,225 --> 00:02:22,983
+mixture of topics, not just a single label.
+
+40
+00:02:23,566 --> 00:02:28,066
+This is what makes L D A more flexible than simple classification.
+
+41
+00:02:28,966 --> 00:02:32,409
+Now let me build the standard diagram that summarizes
+
+42
+00:02:32,509 --> 00:02:35,016
+the whole process, one piece at a time.
+
+43
+00:02:35,600 --> 00:02:39,469
+On the left we have alpha, a hyperparameter often fixed or
+
+44
+00:02:39,569 --> 00:02:43,850
+learned from data. It controls how topic mixtures are generated.
+
+45
+00:02:44,433 --> 00:02:48,580
+Next, theta. For each document, theta is drawn from a Dirichlet
+
+46
+00:02:48,680 --> 00:02:53,433
+governed by alpha. It represents that document's unique blend of topics.
+
+47
+00:02:54,033 --> 00:02:56,499
+Then z, the hidden topic assignment for
+
+48
+00:02:56,599 --> 00:02:58,933
+each word, chosen according to theta.
+
+49
+00:02:59,533 --> 00:03:03,082
+And w, the actual observed word. Given topic z,
+
+50
+00:03:03,182 --> 00:03:07,508
+we draw a word from that topic's vocabulary distribution.
+
+51
+00:03:08,100 --> 00:03:11,593
+Each topic also has its own word distribution phi,
+
+52
+00:03:11,693 --> 00:03:15,475
+which comes from a Dirichlet prior controlled by beta.
+
+53
+00:03:16,066 --> 00:03:20,016
+Together this diagram captures the full generative process.
+
+54
+00:03:20,600 --> 00:03:23,989
+The outer plate repeats over D documents. The inner
+
+55
+00:03:24,089 --> 00:03:27,000
+plate repeats over N words in each document.
+
+56
+00:03:28,700 --> 00:03:31,531
+Now let's build intuition for the Dirichlet
+
+57
+00:03:31,631 --> 00:03:34,600
+distribution. The idea is beautifully simple.
+
+58
+00:03:35,200 --> 00:03:38,503
+The Dirichlet is just a machine that generates random
+
+59
+00:03:38,603 --> 00:03:41,650
+mixtures where all the proportions add up to one.
+
+60
+00:03:42,233 --> 00:03:46,708
+In the symmetric setting, a single parameter alpha controls the shape.
+
+61
+00:03:47,300 --> 00:03:49,567
+When alpha is very small, like zero
+
+62
+00:03:49,667 --> 00:03:52,950
+point one, the Dirichlet produces sparse mixtures.
+
+63
+00:03:53,533 --> 00:03:57,572
+Almost all the weight goes to one or two topics. In practice,
+
+64
+00:03:57,672 --> 00:04:01,983
+this means most documents would be strongly about one main theme.
+
+65
+00:04:02,566 --> 00:04:05,520
+Now watch what happens when we increase alpha
+
+66
+00:04:05,620 --> 00:04:08,641
+to ten. The mixture becomes much more uniform.
+
+67
+00:04:09,233 --> 00:04:12,690
+Every topic gets roughly equal weight. The document
+
+68
+00:04:12,790 --> 00:04:16,108
+is broadly about everything with no strong focus.
+
+69
+00:04:16,700 --> 00:04:20,375
+As the researcher, you choose alpha when setting up the model.
+
+70
+00:04:20,966 --> 00:04:24,378
+A small alpha gives focused, interpretable topic
+
+71
+00:04:24,478 --> 00:04:27,816
+profiles. A large alpha gives muddled mixtures.
+
+72
+00:04:28,900 --> 00:04:30,970
+The same logic applies to beta,
+
+73
+00:04:31,070 --> 00:04:34,050
+which controls the topic-word distributions.
+
+74
+00:04:34,633 --> 00:04:36,974
+A small beta means each topic uses
+
+75
+00:04:37,074 --> 00:04:39,558
+just a handful of distinctive words.
+
+76
+00:04:40,158 --> 00:04:44,158
+A large beta means topics share many words and become blurry.
+
+77
+00:04:44,758 --> 00:04:47,450
+Smaller values of alpha and beta tend to
+
+78
+00:04:47,550 --> 00:04:52,196
+encourage sparsity and more distinctive topics. Many implementations
+
+79
+00:04:52,296 --> 00:04:55,058
+tune or learn these values from the data.
+
+80
+00:04:56,725 --> 00:04:59,055
+Everything we've described so far is
+
+81
+00:04:59,155 --> 00:05:02,025
+the forward direction: the generative story.
+
+82
+00:05:02,625 --> 00:05:05,866
+In reality we never see the author pick topics. We
+
+83
+00:05:05,966 --> 00:05:09,475
+only see the finished document: the words on the page.
+
+84
+00:05:10,075 --> 00:05:13,512
+So the core problem is inference: working backwards from
+
+85
+00:05:13,612 --> 00:05:17,050
+observed words to figure out the hidden topic structure.
+
+86
+00:05:17,650 --> 00:05:21,526
+Think of it like detective work. You see the finished document and
+
+87
+00:05:21,626 --> 00:05:25,925
+ask: which combination of topics could have produced exactly these words?
+
+88
+00:05:26,525 --> 00:05:30,471
+The original paper used variational inference. Collapsed
+
+89
+00:05:30,571 --> 00:05:33,000
+Gibbs sampling is also widely used.
+
+90
+00:05:33,600 --> 00:05:36,566
+Words like vaccine strongly suggest the health
+
+91
+00:05:36,666 --> 00:05:39,500
+topic, while algorithm points to technology.
+
+92
+00:05:40,400 --> 00:05:45,174
+This reverse process gives you two incredibly useful outputs: a topic
+
+93
+00:05:45,274 --> 00:05:49,625
+profile for every document, and a word profile for every topic.
+
+94
+00:05:51,325 --> 00:05:54,825
+There's another beautiful way to see what L D A does.
+
+95
+00:05:55,425 --> 00:05:58,856
+It connects to matrix factorization approaches like
+
+96
+00:05:58,956 --> 00:06:03,150
+Latent Semantic Analysis or non-negative matrix factorization.
+
+97
+00:06:03,750 --> 00:06:07,175
+Your original data is a document-by-word matrix.
+
+98
+00:06:07,775 --> 00:06:10,863
+Each row is a document, each column is a word, and
+
+99
+00:06:10,963 --> 00:06:13,925
+each cell holds a count or weight for that word.
+
+100
+00:06:15,308 --> 00:06:18,983
+L D A decomposes this into two smaller matrices.
+
+101
+00:06:19,583 --> 00:06:22,333
+W plays a role analogous to theta: how
+
+102
+00:06:22,433 --> 00:06:25,258
+much of each topic is in each document.
+
+103
+00:06:25,825 --> 00:06:29,875
+And H is analogous to phi: which words define each topic.
+
+104
+00:06:30,441 --> 00:06:34,516
+Their product approximately reconstructs the original matrix.
+
+105
+00:06:35,116 --> 00:06:39,695
+You can view it as a constrained, probabilistic factorization where
+
+106
+00:06:39,795 --> 00:06:43,466
+theta and phi play roles analogous to factor matrices.
+
+107
+00:06:44,566 --> 00:06:46,877
+Let's recap. L D A assumes every
+
+108
+00:06:46,977 --> 00:06:49,816
+document is a mixture of latent topics.
+
+109
+00:06:50,416 --> 00:06:54,416
+Each topic is defined by its own distribution over words.
+
+110
+00:06:55,016 --> 00:06:58,366
+We observe only the words and infer everything else.
+
+111
+00:06:58,966 --> 00:07:02,398
+The outputs, theta and phi, give you a topic profile
+
+112
+00:07:02,498 --> 00:07:06,066
+for every document and a word profile for every topic.
+
+113
+00:07:06,666 --> 00:07:10,171
+These are the outputs you use in research: clustering
+
+114
+00:07:10,271 --> 00:07:14,525
+documents, tracking topic prevalence over time using time slices
+
+115
+00:07:14,625 --> 00:07:18,266
+or dynamic topic models, or comparing text collections.
+
+116
+00:07:18,866 --> 00:07:22,555
+This is the classic approach. A more modern method is
+
+117
+00:07:22,655 --> 00:07:25,772
+Bird Topic, spelled B E R T topic, which uses
+
+118
+00:07:25,872 --> 00:07:31,921
+embedding-based clustering and then derives topic representations, often via c-TF-IDF.
+
+119
+00:07:32,021 --> 00:07:35,066
+It is increasingly used in current research.
+
+120
+00:07:35,666 --> 00:07:39,177
+But the core intuition, documents as topic mixtures,
+
+121
+00:07:39,277 --> 00:07:41,191
+starts right here with L D A.
+

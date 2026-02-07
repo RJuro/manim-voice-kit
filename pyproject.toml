@@ -1,0 +1,15 @@
+[project]
+name = "manim-explainer"
+version = "0.1.0"
+description = "Pipeline for narrated animated explainer videos using Manim + Kokoro TTS"
+requires-python = ">=3.12, <3.13"
+dependencies = [
+    "manim",
+    "manim-voiceover",
+    "kokoro>=0.9",
+    "misaki[en]",
+    "soundfile",
+    "numpy",
+    "mutagen",
+    "pillow",
+]
